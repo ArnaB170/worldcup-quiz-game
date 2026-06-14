@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>World Cup 2026: Ultimate Glory Quiz</title>
+    <style>
+        :root {
+            --primary: #0d47a1;
+            --secondary: #00e676; 
+            --text-light: #ffffff;
+            --bg-dark: rgba(10, 15, 30, 0.92);
+            --danger: #ff1744;
+            --success: #00c853;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle at center, #1b5e20 0%, #000000 100%);
+            color: var(--text-light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        #app {
+            background: var(--bg-dark);
+            width: 100%;
+            max-width: 900px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.8);
+            padding: 35px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        h1, h2, h3 { color: var(--secondary); margin-top: 0; }
+        .hidden { display: none !important; }
+
+        /* --- FLAG ANIMATIONS --- */
+        @keyframes waveFlag {
+            0% { transform: translateY(0px) rotate(0deg) scale(1); }
+            25% { transform: translateY(-3px) rotate(-5deg) scale(1.1); }
+            50% { transform: translateY(0px) rotate(0deg) scale(1); }
+            75% { transform: translateY(-3px) rotate(5deg) scale(1.1); }
+            100% { transform: translateY(0px) rotate(0deg) scale(1); }
+        }
+
+        .flag-img {
+            width: 32px;
+            height: auto;
+            border-radius: 3px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+            display: inline-block;
+            animation: waveFlag 3s infinite ease-in-out;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        /* Team Selection Layout */
+        .scroll-container {
+            max-height: 450px;
+            overflow-y: auto;
+            margin: 20px 0;
+            padding-right: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            background: rgba(0,0,0,0.4);
+        }
+
+        /* Custom Scrollbar */
+        .scroll-container::-webkit-scrollbar { width: 8px; }
+        .scroll-container::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 4px; }
+        .scroll-container::-webkit-scrollbar-thumb { background: var(--secondary); border-radius: 4px; }
+
+        .group-section {
+            margin: 20px 10px;
+            text-align: left;
+        }
+
+        .group-title {
+            font-size: 1.2rem;
+            border-bottom: 2px solid var(--secondary);
+            padding-bottom: 5px;
+            margin-bottom: 15px;
+            color: var(--secondary);
+            font-weight: bold;
+        }
+
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 12px;
+        }
+
+        .team-card {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+            overflow: hidden;
+        }
+
+        .team-card:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.18);
+            border-color: var(--secondary);
+        }
+
+        .team-card .name { font-size: 0.95rem; font-weight: 500; }
+
+        /* Gameplay Area */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.6);
+            padding: 12px 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            background: #222;
+            height: 12px;
+            border-radius: 6px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00e676, #b2ff59);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .puzzle-display {
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            min-height: 100px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .emoji-text {
+            font-size: 3.5rem;
+            letter-spacing: 5px;
+        }
+
+        .options-grid, .prediction-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        button.option-btn, button.pred-btn {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 18px;
+            font-size: 1.1rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        button.option-btn:hover:not(:disabled), button.pred-btn:hover:not(:disabled) {
+            background: rgba(255,255,255,0.2);
+            border-color: var(--secondary);
+        }
+
+        button.action-btn {
+            background: var(--secondary);
+            color: #000;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 25px;
+            transition: transform 0.2s;
+        }
+        button.action-btn:hover { transform: scale(1.05); }
+
+        /* Status Animations */
+        @keyframes correctFlash {
+            0% { background-color: rgba(255,255,255,0.1); }
+            100% { background-color: var(--success); color: white; border-color: var(--success); }
+        }
+        @keyframes wrongFlash {
+            0% { background-color: rgba(255,255,255,0.1); }
+            100% { background-color: var(--danger); color: white; border-color: var(--danger); }
+        }
+        .anim-correct { animation: correctFlash 0.4s forwards; }
+        .anim-wrong { animation: wrongFlash 0.4s forwards; }
+
+        /* Leaderboard styling */
+        .leaderboard-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 25px 0;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .leaderboard-table th, .leaderboard-table td {
+            padding: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            text-align: left;
+            vertical-align: middle;
+        }
+        .leaderboard-table th { background: rgba(0,0,0,0.5); color: var(--secondary); }
+        .highlight-row { background: rgba(0, 230, 118, 0.25); font-weight: bold; }
+
+        .prediction-box {
+            background: rgba(255,255,255,0.05);
+            padding: 30px;
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        #prediction-output {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-top: 25px;
+            min-height: 40px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <!-- SCREEN 1: TEAM SELECTION -->
+    <div id="screen-selection">
+        <h1>🏆 World Cup 2026 Quiz Challenge 🏆</h1>
+        <p>Select your team from the 48 qualified finalists to represent them on the global leaderboard!</p>
+        <div class="scroll-container" id="scrollContainer"></div>
+    </div>
+
+    <!-- SCREEN 2: GAMEPLAY -->
+    <div id="screen-game" class="hidden">
+        <div class="hud">
+            <span id="hud-team" style="display: flex; align-items: center;">--</span>
+            <span id="hud-score">Score: 0</span>
+            <span id="hud-combo">Combo: x1</span>
+            <span id="hud-lives">Lives: ❤️❤️❤️</span>
+        </div>
+        <div class="progress-bar-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+        
+        <h2 id="question-text">Question Heading</h2>
+        
+        <div class="puzzle-display">
+            <div id="emoji-space" class="emoji-text hidden"></div>
+        </div>
+        
+        <div class="options-grid" id="optionsGrid"></div>
+    </div>
+
+    <!-- SCREEN 3: WORLD CUP PREDICTION (NEW BONUS SEGMENT) -->
+    <div id="screen-prediction" class="hidden">
+        <h2>🔮 Ultimate 2026 Prediction 🔮</h2>
+        <p>Before checking the global standings, who is lifting the actual trophy this tournament?</p>
+        <div class="prediction-box">
+            <div class="prediction-grid">
+                <button class="pred-btn" onclick="submitPrediction('Argentina')">🇦🇷 Argentina</button>
+                <button class="pred-btn" onclick="submitPrediction('Brazil')">🇧🇷 Brazil</button>
+                <button class="pred-btn" onclick="submitPrediction('France')">🇫🇷 France</button>
+                <button class="pred-btn" onclick="submitPrediction('Germany')">🇩🇪 Germany</button>
+                <button class="pred-btn" onclick="submitPrediction('England')">🏴󠁧󠁢󠁥󠁮󠁧󠁿 England</button>
+                <button class="pred-btn" onclick="submitPrediction('Portugal')">🇵🇹 Portugal</button>
+            </div>
+            <div id="prediction-output"></div>
+        </div>
+        <button id="btn-to-scoreboard" class="action-btn hidden" onclick="revealScoreboard()">View Scoreboard & rankings ➔</button>
+    </div>
+
+    <!-- SCREEN 4: END SCOREBOARD -->
+    <div id="screen-end" class="hidden">
+        <h1 id="end-title">Game Over</h1>
+        <h3 id="end-message">Status details</h3>
+        <p>Run Contribution: <strong id="run-score" style="color: var(--secondary); font-size: 1.5rem;">0</strong> points</p>
+        <p>Your team's total pool: <strong id="total-team-score">0</strong></p>
+        
+        <h2 style="margin-top: 30px;">Global Team Leaderboard</h2>
+        <div style="max-height: 300px; overflow-y: auto; border-radius: 8px;">
+            <table class="leaderboard-table">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>National Team</th>
+                        <th>Total Points</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-body"></tbody>
+            </table>
+        </div>
+
+        <button class="action-btn" onclick="resetToSelection()">Select New Team / Play Again</button>
+    </div>
+</div>
+
+<script>
+    // --- Complete 48 Qualified Teams Data (Groups A - L) ---
+    const worldCupTeams = [
+        { id: 'mx', name: 'Mexico', group: 'Group A' },
+        { id: 'kr', name: 'South Korea', group: 'Group A' },
+        { id: 'za', name: 'South Africa', group: 'Group A' },
+        { id: 'cz', name: 'Czechia', group: 'Group A' },
+        
+        { id: 'ca', name: 'Canada', group: 'Group B' },
+        { id: 'ba', name: 'Bosnia & Herzegovina', group: 'Group B' },
+        { id: 'qa', name: 'Qatar', group: 'Group B' },
+        { id: 'ch', name: 'Switzerland', group: 'Group B' },
+        
+        { id: 'br', name: 'Brazil', group: 'Group C' },
+        { id: 'ma', name: 'Morocco', group: 'Group C' },
+        { id: 'ht', name: 'Haiti', group: 'Group C' },
+        { id: 'gb-sct', name: 'Scotland', group: 'Group C' },
+        
+        { id: 'us', name: 'United States', group: 'Group D' },
+        { id: 'py', name: 'Paraguay', group: 'Group D' },
+        { id: 'au', name: 'Australia', group: 'Group D' },
+        { id: 'tr', name: 'Türkiye', group: 'Group D' },
+        
+        { id: 'de', name: 'Germany', group: 'Group E' },
+        { id: 'ci', name: 'Ivory Coast', group: 'Group E' },
+        { id: 'ec', name: 'Ecuador', group: 'Group E' },
+        { id: 'cw', name: 'Curaçao', group: 'Group E' },
+        
+        { id: 'nl', name: 'Netherlands', group: 'Group F' },
+        { id: 'jp', name: 'Japan', group: 'Group F' },
+        { id: 'se', name: 'Sweden', group: 'Group F' },
+        { id: 'tn', name: 'Tunisia', group: 'Group F' },
+        
+        { id: 'be', name: 'Belgium', group: 'Group G' },
+        { id: 'eg', name: 'Egypt', group: 'Group G' },
+        { id: 'ir', name: 'Iran', group: 'Group G' },
+        { id: 'nz', name: 'New Zealand', group: 'Group G' },
+        
+        { id: 'es', name: 'Spain', group: 'Group H' },
+        { id: 'uy', name: 'Uruguay', group: 'Group H' },
+        { id: 'sa', name: 'Saudi Arabia', group: 'Group H' },
+        { id: 'cv', name: 'Cabo Verde', group: 'Group H' },
+        
+        { id: 'fr', name: 'France', group: 'Group I' },
+        { id: 'sn', name: 'Senegal', group: 'Group I' },
+        { id: 'no', name: 'Norway', group: 'Group I' },
+        { id: 'iq', name: 'Iraq', group: 'Group I' },
+        
+        { id: 'ar', name: 'Argentina', group: 'Group J' },
+        { id: 'dz', name: 'Algeria', group: 'Group J' },
+        { id: 'at', name: 'Austria', group: 'Group J' },
+        { id: 'jo', name: 'Jordan', group: 'Group J' },
+        
+        { id: 'pt', name: 'Portugal', group: 'Group K' },
+        { id: 'co', name: 'Colombia', group: 'Group K' },
+        { id: 'uz', name: 'Uzbekistan', group: 'Group K' },
+        { id: 'cd', name: 'DR Congo', group: 'Group K' },
+        
+        { id: 'gb-eng', name: 'England', group: 'Group L' },
+        { id: 'hr', name: 'Croatia', group: 'Group L' },
+        { id: 'gh', name: 'Ghana', group: 'Group L' },
+        { id: 'pa', name: 'Panama', group: 'Group L' }
+    ];
+
+    // --- Quiz Dataset (Text & Emojis Only) ---
+    const masterQuestionBank = [
+        // The GOAT Question
+        { type: 'text', q: 'Who is the GOAT?', options: ['Lionel Messi', 'Cristiano Ronaldo', 'Neymar', 'Kylian Mbappe'], ans: 'Lionel Messi', hard: false },
+        
+        // Emoji Puzzles
+        { type: 'emoji', emojis: '👑⚽️🇧🇷', q: 'Decode the player emoji puzzle:', options: ['Pele', 'Neymar', 'Ronaldo Nazario', 'Romario'], ans: 'Pele', hard: false },
+        { type: 'emoji', emojis: '🕷️🕸️🇦🇷', q: 'Which player is nicknamed after this emoji puzzle?', options: ['Angel Di Maria', 'Julian Alvarez', 'Lautaro Martinez', 'Rodrigo De Paul'], ans: 'Julian Alvarez', hard: true },
+        { type: 'emoji', emojis: '👑🇪🇬⚽', q: 'Decode the player emoji puzzle:', options: ['Mohamed Salah', 'Sadio Mane', 'Riyad Mahrez', 'Achraf Hakimi'], ans: 'Mohamed Salah', hard: false },
+        { type: 'emoji', emojis: '🥶🇫🇷⚽', q: 'Decode the player emoji puzzle:', options: ['Kylian Mbappe', 'Karim Benzema', 'Antoine Griezmann', 'Paul Pogba'], ans: 'Kylian Mbappe', hard: false },
+        { type: 'emoji', emojis: '🪄🇭🇷⚽', q: 'Decode the player emoji puzzle:', options: ['Luka Modric', 'Ivan Rakitic', 'Mateo Kovacic', 'Marcelo Brozovic'], ans: 'Luka Modric', hard: false },
+        { type: 'emoji', emojis: '🇳🇴🤖⚽', q: 'Decode the player emoji puzzle:', options: ['Erling Haaland', 'Martin Odegaard', 'Alexander Sorloth', 'Rasmus Hojlund'], ans: 'Erling Haaland', hard: false },
+
+        // Standard Trivia
+        { type: 'text', q: 'Which country has won the most FIFA World Cup titles?', options: ['Germany', 'Italy', 'Brazil', 'Argentina'], ans: 'Brazil', hard: false },
+        { type: 'text', q: 'Who scored the historic hat-trick in the 2022 World Cup Final?', options: ['Lionel Messi', 'Kylian Mbappe', 'Angel Di Maria', 'Neymar'], ans: 'Kylian Mbappe', hard: false },
+        { type: 'text', q: 'How many national teams are competing in the expanded 2026 FIFA World Cup?', options: ['32', '36', '48', '64'], ans: '48', hard: true }
+    ];
+
+    // --- State Machine variables ---
+    let selectedTeam = null;
+    let score = 0;
+    let lives = 3;
+    let comboCount = 0;
+    let questionIndex = 0;
+    let activeSessionDeck = [];
+    let savedVictoryCondition = false; // Tracks victory banner for final display
+
+    // --- Logic Engines ---
+    function initApp() {
+        const scrollContainer = document.getElementById('scrollContainer');
+        scrollContainer.innerHTML = '';
+
+        const groups = [...new Set(worldCupTeams.map(t => t.group))].sort();
+        
+        groups.forEach(groupName => {
+            const section = document.createElement('div');
+            section.className = 'group-section';
+            section.innerHTML = `<div class="group-title">${groupName}</div>`;
+            
+            const grid = document.createElement('div');
+            grid.className = 'team-grid';
+
+            const filtered = worldCupTeams.filter(t => t.group === groupName);
+            filtered.forEach(team => {
+                const card = document.createElement('div');
+                card.className = 'team-card';
+                card.innerHTML = `
+                    <img src="https://flagcdn.com/w40/${team.id}.png" alt="${team.name}" class="flag-img" loading="lazy">
+                    <span class="name">${team.name}</span>
+                `;
+                card.onclick = () => onTeamSelected(team);
+                grid.appendChild(card);
+            });
+
+            section.appendChild(grid);
+            scrollContainer.appendChild(section);
+        });
+
+        if (!localStorage.getItem('wc_2026_leaderboard')) {
+            const registry = {};
+            worldCupTeams.forEach(t => registry[t.id] = 0);
+            localStorage.setItem('wc_2026_leaderboard', JSON.stringify(registry));
+        }
+    }
+
+    function onTeamSelected(team) {
+        selectedTeam = team;
+        document.getElementById('screen-selection').classList.add('hidden');
+        document.getElementById('screen-game').classList.remove('hidden');
+        runGameEngine();
+    }
+
+    function runGameEngine() {
+        score = 0;
+        lives = 3;
+        comboCount = 0;
+        questionIndex = 0;
+
+        activeSessionDeck = [...masterQuestionBank].sort(() => Math.random() - 0.5);
+
+        refreshHUD();
+        displayChallenge();
+    }
+
+    function refreshHUD() {
+        document.getElementById('hud-team').innerHTML = `<img src="https://flagcdn.com/w40/${selectedTeam.id}.png" class="flag-img" alt="Flag"> ${selectedTeam.name}`;
+        document.getElementById('hud-score').innerText = `Score: ${score}`;
+        document.getElementById('hud-combo').innerText = `Combo: x${1 + (comboCount * 0.5)}`;
+        document.getElementById('hud-lives').innerText = `Lives: ${'❤️'.repeat(lives)}`;
+        
+        const runtimeProgress = (questionIndex / activeSessionDeck.length) * 100;
+        document.getElementById('progress-bar').style.width = `${runtimeProgress}%`;
+    }
+
+    function displayChallenge() {
+        if (questionIndex >= activeSessionDeck.length) {
+            wrapUpSession(true);
+            return;
+        }
+
+        const challenge = activeSessionDeck[questionIndex];
+        document.getElementById('question-text').innerText = challenge.q;
+
+        const emojiContainer = document.getElementById('emoji-space');
+        emojiContainer.classList.add('hidden');
+
+        if (challenge.type === 'emoji') {
+            emojiContainer.innerText = challenge.emojis;
+            emojiContainer.classList.remove('hidden');
+        }
+
+        const optionsGrid = document.getElementById('optionsGrid');
+        optionsGrid.innerHTML = '';
+
+        const randomizedOptions = [...challenge.options].sort(() => Math.random() - 0.5);
+        randomizedOptions.forEach(opt => {
+            const button = document.createElement('button');
+            button.className = 'option-btn';
+            button.innerText = opt;
+            button.onclick = (e) => evalAnswer(opt, challenge.ans, challenge.hard, e.target);
+            optionsGrid.appendChild(button);
+        });
+    }
+
+    function evalAnswer(selected, correct, isHardQuestion, element) {
+        document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+
+        if (selected === correct) {
+            element.classList.add('anim-correct');
+            
+            let pointsBase = isHardQuestion ? 20 : 10;
+            let currentMultiplier = 1 + (comboCount * 0.5);
+            score += Math.floor(pointsBase * currentMultiplier);
+            comboCount++;
+
+            setTimeout(() => {
+                questionIndex++;
+                refreshHUD();
+                displayChallenge();
+            }, 1100);
+        } else {
+            element.classList.add('anim-wrong');
+            comboCount = 0;
+            lives--;
+            refreshHUD();
+
+            setTimeout(() => {
+                if (lives <= 0) {
+                    wrapUpSession(false);
+                } else {
+                    questionIndex++;
+                    displayChallenge();
+                }
+            }, 1100);
+        }
+    }
+
+    function wrapUpSession(isVictoryCondition) {
+        savedVictoryCondition = isVictoryCondition;
+        
+        // Hide game screen and inject the Prediction page interface before scoreboard screen
+        document.getElementById('screen-game').classList.add('hidden');
+        
+        // Reset prediction interface variables
+        document.getElementById('prediction-output').innerText = '';
+        document.getElementById('btn-to-scoreboard').classList.add('hidden');
+        document.querySelectorAll('.pred-btn').forEach(b => b.disabled = false);
+        
+        document.getElementById('screen-prediction').classList.remove('hidden');
+
+        // Quietly update data assets behind the scenes
+        let storageData = JSON.parse(localStorage.getItem('wc_2026_leaderboard'));
+        storageData[selectedTeam.id] += score;
+        localStorage.setItem('wc_2026_leaderboard', JSON.stringify(storageData));
+    }
+
+    function submitPrediction(selectedTeamName) {
+        document.querySelectorAll('.pred-btn').forEach(b => b.disabled = true);
+        const outputDiv = document.getElementById('prediction-output');
+        
+        if (selectedTeamName === 'Argentina') {
+            outputDiv.style.color = 'var(--secondary)';
+            outputDiv.innerText = '⭐⭐⭐⭐ letss goooo!!!';
+        } else {
+            outputDiv.style.color = 'var(--danger)';
+            outputDiv.innerText = 'you can do better';
+        }
+        
+        document.getElementById('btn-to-scoreboard').classList.remove('hidden');
+    }
+
+    function revealScoreboard() {
+        document.getElementById('screen-prediction').classList.add('hidden');
+        const endView = document.getElementById('screen-end');
+        endView.classList.remove('hidden');
+
+        const titleEl = document.getElementById('end-title');
+        titleEl.innerText = savedVictoryCondition ? "✨ WORLD CUP CHAMPION ✨" : "MATCH OVER 🟥";
+        titleEl.style.color = savedVictoryCondition ? "var(--secondary)" : "var(--danger)";
+
+        document.getElementById('end-message').innerText = savedVictoryCondition 
+            ? "Flawless tournament run! You completed all open brackets." 
+            : "Strikes spent! Your team was knocked out in the groups.";
+
+        document.getElementById('run-score').innerText = score;
+
+        let storageData = JSON.parse(localStorage.getItem('wc_2026_leaderboard'));
+        document.getElementById('total-team-score').innerText = `${storageData[selectedTeam.id]} pts`;
+
+        populateLeaderboardView(storageData);
+    }
+
+    function populateLeaderboardView(storageData) {
+        const tbody = document.getElementById('leaderboard-body');
+        tbody.innerHTML = '';
+
+        const dynamicRankings = worldCupTeams.map(t => ({
+            ...t,
+            accumulatedScore: storageData[t.id] || 0
+        })).sort((a, b) => b.accumulatedScore - a.accumulatedScore);
+
+        dynamicRankings.forEach((team, idx) => {
+            const row = document.createElement('tr');
+            if (selectedTeam && team.id === selectedTeam.id) {
+                row.className = 'highlight-row';
+            }
+            row.innerHTML = `
+                <td>#${idx + 1}</td>
+                <td><img src="https://flagcdn.com/w40/${team.id}.png" class="flag-img" style="width: 24px; margin-right: 8px;"> <strong>${team.name}</strong> <span style="font-size:0.75rem; opacity:0.6;">(${team.group})</span></td>
+                <td>${team.accumulatedScore}</td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    function resetToSelection() {
+        document.getElementById('screen-end').classList.add('hidden');
+        document.getElementById('screen-selection').classList.remove('hidden');
+        selectedTeam = null;
+    }
+
+    window.onload = initApp;
+</script>
+</body>
+</html>
